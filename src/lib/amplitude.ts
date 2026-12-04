@@ -1,6 +1,8 @@
 "use client";
 
 import * as amplitude from "@amplitude/analytics-browser";
+import { pageUrlEnrichmentPlugin } from "@amplitude/plugin-page-url-enrichment-browser";
+import { safeUrlEnrichment, safeUrlProperties } from "./docs-assistant-privacy";
 
 const PAGE_TYPE = "APIDocumentation" as const;
 
@@ -12,14 +14,17 @@ const whitepagesPropertiesPlugin: amplitude.Types.EnrichmentPlugin = {
     const referringUrl = document.referrer;
     return {
       ...event,
-      event_properties: {
+      ...(event.user_properties && {
+        user_properties: safeUrlProperties(event.user_properties),
+      }),
+      event_properties: safeUrlProperties({
         ...event.event_properties,
         PathName: window.location.pathname,
         Url: window.location.href,
         ReferringUrl: referringUrl,
         ...(referringUrl && { ReferringSite: new URL(referringUrl).hostname }),
         PageType: PAGE_TYPE,
-      },
+      }),
     };
   },
 };
@@ -38,6 +43,7 @@ async function initAmplitude() {
     return;
   }
 
+  amplitude.add(whitepagesPropertiesPlugin);
   await amplitude.init(apiKey, undefined, {
     autocapture: {
       pageViews: {
@@ -46,13 +52,14 @@ async function initAmplitude() {
       },
       formInteractions: false,
       fileDownloads: false,
+      pageUrlEnrichment: false,
     },
     cookieOptions: {
       domain: ".whitepages.com",
     },
   }).promise;
 
-  amplitude.add(whitepagesPropertiesPlugin);
+  await amplitude.add(safeUrlEnrichment(pageUrlEnrichmentPlugin())).promise;
 }
 
 if (typeof window !== "undefined") {

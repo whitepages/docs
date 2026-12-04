@@ -41,11 +41,17 @@ import {
   type DocumentIdentity,
 } from "@/lib/docs-assistant";
 import { readEvents } from "@/lib/docs-assistant-stream";
+import {
+  knownAssistantLinks,
+  mergeLinks,
+  type PrefilledLink,
+} from "@/lib/docs-assistant-links";
 
 interface Bubble {
   id: string;
   role: "customer" | "assistant";
   content: string;
+  links?: readonly PrefilledLink[];
 }
 
 export function DocsAssistant(): JSX.Element | null {
@@ -126,10 +132,11 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
       if (signal.aborted) return;
       setBubbles(
         (visible ? visibleRecallRecords(recalled, Date.now()) : []).map(
-          ({ id, role, content }) => ({
+          ({ id, role, content, links }) => ({
             id,
             role,
             content,
+            links: role === "assistant" ? links : undefined,
           }),
         ),
       );
@@ -204,7 +211,12 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
     setBubbles((current) => [
       ...current,
       { id: `${request}-customer`, role: "customer", content: literalMessage },
-      { id: request, role: "assistant", content: "" },
+      {
+        id: request,
+        role: "assistant",
+        content: "",
+        links: knownAssistantLinks(current),
+      },
     ]);
     try {
       if (conversation)
@@ -247,7 +259,14 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
                 setBubbles((current) =>
                   current.map((bubble) =>
                     bubble.id === request
-                      ? { ...bubble, content: bubble.content + event.content }
+                      ? {
+                          ...bubble,
+                          content: bubble.content + event.content,
+                          links: mergeLinks(
+                            bubble.links ?? [],
+                            event.links ?? [],
+                          ),
+                        }
                       : bubble,
                   ),
                 );
@@ -441,7 +460,10 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
                   </p>
                 ) : (
                   <div className="prose prose-sm max-w-none break-words dark:prose-invert [&_pre]:max-w-full [&_pre]:overflow-x-auto">
-                    <AssistantAnswer content={bubble.content} />
+                    <AssistantAnswer
+                      content={bubble.content}
+                      links={bubble.links}
+                    />
                   </div>
                 )}
               </article>

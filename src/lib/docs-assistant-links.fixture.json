@@ -1,0 +1,11 @@
+{
+  "type": "prefilled_navigation_link",
+  "version": 1,
+  "doc_id": "phone-reference",
+  "title": "Phone reference",
+  "page_url": "/docs/references/phone-v2/get_phone_by_number_v2",
+  "url": "/docs/references/phone-v2/get_phone_by_number_v2?prefill=%7B%22path%22%3A%7B%22phone%22%3A%2212065550198%22%7D%2C%22query%22%3A%7B%7D%2C%22version%22%3A1%7D",
+  "label": "Phone lookup",
+  "placeholder": "{{prefilled_link:5eabaca5-3c06-5b1c-bbeb-01ac887fe006}}",
+  "inputs": { "path": { "phone": "12065550198" }, "query": {} }
+}
