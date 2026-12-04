@@ -130,6 +130,19 @@ Corpus version 4 adds canonical, root-relative `page_url` fields. The browser
 identity catalog uses the same generator. Corpus consumers must support this
 version before loading the new output; older strict parsers reject the field.
 
+## Prepared example links
+
+Doc can attach optional link metadata to streamed text and recalled answers.
+Known inline placeholders render as named chips. Hover or focus previews the
+actual inputs, and clicking opens the prepared docs page in a new tab. Ordinary
+Markdown links, code and unknown placeholders remain unchanged.
+
+The version-one `prefill` URL payload applies only documented path/query values
+through the existing playground controls. It leaves auth controls alone and never
+submits a query. Analytics URL properties omit the payload. Backend rollout flags
+remain separate from user permission and should stay off until this frontend ships.
+See the [frontend contract](specs/inline-example-links.md).
+
 ## Project Structure
 
 ```

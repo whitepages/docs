@@ -1,9 +1,5 @@
 import { z } from "zod";
-
-const RootPathSchema = z
-  .string()
-  .max(2048)
-  .regex(/^\/(?!\/)[^?#\\\x00-\x20]*$/);
+import { LinksSchema, RootPathSchema } from "./docs-assistant-links";
 const PageSchema = z
   .object({
     path: RootPathSchema,
@@ -89,6 +85,7 @@ const AssistantEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(AssistantEventType.AssistantText),
     content: z.string(),
+    links: LinksSchema,
   }),
   z.object({
     type: z.literal(AssistantEventType.Activity),
@@ -125,6 +122,7 @@ const VisibleRecordSchema = z
     role: z.enum(["customer", "assistant"]),
     content: z.string(),
     created_at: z.iso.datetime({ offset: true }),
+    links: LinksSchema,
   })
   .readonly();
 export type VisibleRecord = z.infer<typeof VisibleRecordSchema>;

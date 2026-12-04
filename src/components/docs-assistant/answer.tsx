@@ -1,9 +1,19 @@
 import Markdown from "react-markdown";
+import { ExampleChip } from "./example-chip";
+import { exampleLinksPlugin } from "@/lib/docs-assistant-link-markdown";
+import type { PrefilledLink } from "@/lib/docs-assistant-links";
 
-export function AssistantAnswer({ content }: { readonly content: string }) {
+export function AssistantAnswer({
+  content,
+  links = [],
+}: {
+  readonly content: string;
+  readonly links?: readonly PrefilledLink[];
+}) {
   return (
     <Markdown
       skipHtml
+      rehypePlugins={[exampleLinksPlugin(links)]}
       allowedElements={[
         "p",
         "a",
@@ -19,8 +29,17 @@ export function AssistantAnswer({ content }: { readonly content: string }) {
         "h4",
         "hr",
         "br",
+        "span",
       ]}
       components={{
+        span: ({ node, children }) => {
+          const placeholder = node?.properties["data-prefilled-link"];
+          const link =
+            typeof placeholder === "string"
+              ? links.find((link) => link.placeholder === placeholder)
+              : undefined;
+          return link ? <ExampleChip link={link} /> : <span>{children}</span>;
+        },
         a: ({ children, href }) => (
           <a href={href} target="_blank" rel="noopener noreferrer">
             {children}
