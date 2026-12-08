@@ -127,6 +127,7 @@ All notable changes to this project will be documented in this file.
 - Add JSON-LD structured data to the docs layout by @lhagenWP
 - Add opt-in Doc chat with conversation recall by @trichardswp in #74
 - Retain isolated Doc conversation references by @trichardswp in #76
+- Render inline prepared example chips by @trichardswp in #77
 
 ## Miscellaneous
 
@@ -216,6 +217,7 @@ All notable changes to this project will be documented in this file.
 - Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
 - **references:** Regenerate from prod OpenAPI by @lhagenWP in #59
+- Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
