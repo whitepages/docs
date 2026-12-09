@@ -85,9 +85,7 @@ export async function verifyConversationLocks(
           body: `data: ${JSON.stringify({ type: "completed", conversation_id: conversation, request_id: turn.request_id })}\n\n${postTerminalCorruption}`,
         });
       });
-      await page.goto(
-        `${siteOrigin}/docs/documentation/getting-started?docChat=1`,
-      );
+      await page.goto(`${siteOrigin}/docs/documentation/getting-started`);
       await page.getByTestId("docs-assistant-open").click();
       await page.getByTestId("docs-assistant-welcome").waitFor();
     }
@@ -139,13 +137,7 @@ export async function verifyConversationLocks(
     await holdIndex(owner, key, until);
     await firstTab.getByTestId("docs-assistant-new").click();
     assert(await firstTab.getByTestId("docs-assistant-question").isDisabled());
-    await firstTab.evaluate(() =>
-      window.history.pushState(null, "", window.location.pathname),
-    );
-    await until(
-      async () =>
-        (await firstTab.getByTestId("docs-assistant-open").count()) === 0,
-    );
+    await firstTab.close();
     await releaseIndex(owner);
     await until(
       async () =>
@@ -160,7 +152,7 @@ export async function verifyConversationLocks(
     assert.equal(
       await owner.evaluate((key) => localStorage.getItem(key), key),
       saved,
-      "A queued New must not clear active selection after query-gated unmount",
+      "A queued New must not clear active selection after the page closes",
     );
   } finally {
     await context.close();
@@ -199,9 +191,7 @@ export async function verifyConversationLocks(
       key: legacy,
       id: first,
     });
-    await page.goto(
-      `${siteOrigin}/docs/documentation/getting-started?docChat=1`,
-    );
+    await page.reload();
     await page.getByTestId("docs-assistant-open").click();
     await page.getByTestId("docs-assistant-storage-unavailable").waitFor();
     for (const question of [

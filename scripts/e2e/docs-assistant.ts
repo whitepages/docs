@@ -70,7 +70,7 @@ async function send(page: Page, question: string): Promise<void> {
   await page.getByTestId("docs-assistant-question").fill(question);
   await page.getByTestId("docs-assistant-send").click();
 }
-async function preview(page: Page, value: string | null): Promise<void> {
+async function legacyQuery(page: Page, value: string | null): Promise<void> {
   await page.evaluate((value) => {
     const address = new URL(window.location.href);
     if (value === null) address.searchParams.delete("docChat");
@@ -108,19 +108,23 @@ try {
     )
       assistantRequests.push(request.url());
   });
-  await page.goto(
-    `${siteOrigin}${document.page_url}?ignored=do-not-forward#section`,
-  );
-  await page.getByTestId("cookie-consent-banner").waitFor();
-  assert.equal(await page.getByTestId("docs-assistant-open").count(), 0);
-  assert.equal(await page.getByTestId("docs-assistant-panel").count(), 0);
-  assert.deepEqual(assistantRequests, []);
   const catalogLoaded = page.waitForResponse(
     (response) =>
       response.url().endsWith("/assistant-catalog.json") && response.ok(),
   );
-  await preview(page, "1");
+  await page.goto(
+    `${siteOrigin}${document.page_url}?ignored=do-not-forward#section`,
+  );
   await catalogLoaded;
+  await page.getByTestId("cookie-consent-banner").waitFor();
+  assert.equal(await page.getByTestId("docs-assistant-open").count(), 1);
+  assert.equal(await page.getByTestId("docs-assistant-panel").count(), 0);
+  assert(
+    assistantRequests.every((address) =>
+      address.endsWith("/assistant-catalog.json"),
+    ),
+  );
+  assert.equal(turns.length, 0);
   await page.evaluate(() =>
     localStorage.setItem("customer-api-key", "browser-only-secret-sentinel"),
   );
@@ -243,14 +247,14 @@ try {
     setStatus: fixture.setRecallStatus,
     recalls: () => fixture.recalls.length,
   });
-  for (const value of [null, "", "0", "true"]) {
-    await preview(page, value);
-    await until(
-      async () => (await page.getByTestId("docs-assistant-open").count()) === 0,
+  const panelCount = await page.getByTestId("docs-assistant-panel").count();
+  for (const value of [null, "", "0", "true", "1"]) {
+    await legacyQuery(page, value);
+    assert.equal(await page.getByTestId("docs-assistant-open").count(), 1);
+    assert.equal(
+      await page.getByTestId("docs-assistant-panel").count(),
+      panelCount,
     );
-    assert.equal(await page.getByTestId("docs-assistant-panel").count(), 0);
-    await preview(page, "1");
-    await page.getByTestId("docs-assistant-open").waitFor();
   }
   await verifyBlockedStorage(page, until);
   await send(page, "Simulate an unavailable assistant");
