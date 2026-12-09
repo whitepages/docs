@@ -54,29 +54,20 @@ bun run generate:openapi
 
 This fetches the latest spec from `https://api.whitepages.com/openapi.json` and generates the MDX files.
 
-## Documentation assistant preview
+## Documentation assistant
 
-The bubble is hidden by default. For controlled testing, set
-`NEXT_PUBLIC_DOCS_ASSISTANT_ENABLED=true` and `NEXT_PUBLIC_DOCS_ASSISTANT_URL` at
-build time, then add `?docChat=1` to a docs page URL (or `&docChat=1` if it already
-has a query string). The card starts minimized; click the bubble to open Doc.
-Missing or invalid preview configuration leaves the widget disabled. The gateway
-URL must use HTTPS, or loopback HTTP for local development.
+Doc is available on ordinary docs URLs without a query parameter. The launcher
+starts minimized; click it to open the panel. Deployment and CI builds default
+`NEXT_PUBLIC_DOCS_ASSISTANT_ENABLED` to `true` and
+`NEXT_PUBLIC_DOCS_ASSISTANT_URL` to `https://api.whitepages.com`. Repository
+variables with the same names override those defaults.
 
-Deployment and CI builds default these settings to `true` and
-`https://api.whitepages.com`. Repository variables with the same names override
-the defaults. Set `NEXT_PUBLIC_DOCS_ASSISTANT_ENABLED` to `false` and rebuild to
-disable the widget. The query parameter is still required, so ordinary page URLs
-show no bubble. These are public, build-time inputs: never put a secret or private
-service address in the gateway URL.
-
-Only the exact value `1` enables the preview. Ordinary URLs mount no chat widget
-and make no assistant catalog or turn requests. Removing the parameter hides the
-widget and disconnects any active browser stream, but keeps the saved conversation
-pointer for the next preview-enabled visit.
-This is a preview visibility switch, not authentication. Setting the frontend flag
-false and rebuilding removes the widget even with the parameter present; the
-gateway has an independent disable switch.
+Set `NEXT_PUBLIC_DOCS_ASSISTANT_ENABLED` to `false` and rebuild to disable the
+widget. Missing or invalid configuration also leaves it disabled. The gateway
+URL must use HTTPS, or loopback HTTP for local development. These are public,
+build-time inputs: never put a secret or private service address in the URL.
+Legacy `docChat` query parameters no longer control visibility. The gateway keeps
+its independent disable switch.
 
 The panel sends a canonical page ID/path and literal question, with available
 Amplitude user/session IDs in separate metadata fields. It does not send the
@@ -90,7 +81,7 @@ configured gateway origin: conversation IDs, active selection, and nullable
 last-interaction epochs only. It stores no question/title text, transcript, API key,
 analytics or browser-flow ID. Existing v1 single-ID storage migrates without
 inventing activity time; a failed migration leaves its valid pointer intact.
-On reload or a later preview-enabled visit, the gateway recalls the active history
+On reload or a later docs visit, the gateway recalls the active history
 without generating another answer. Sending is disabled until restoration finishes;
 transient errors offer retry without forgetting the ID. Unknown or expired IDs
 remove only that reference and reset to a fresh welcome. New conversation clears
@@ -123,7 +114,7 @@ just e2e
 
 Install Playwright Chromium first, or supply an installed browser executable as
 the argument. The smoke checks the real documentation UI, streaming, recall,
-preview controls and mobile layout without an account, API key or live data call.
+deployment enablement and mobile layout without an account, API key or live data call.
 It does not establish behavior of a deployed service or model quality.
 
 Corpus version 4 adds canonical, root-relative `page_url` fields. The browser

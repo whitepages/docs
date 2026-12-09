@@ -1,18 +1,14 @@
 "use client";
 
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type JSX,
-} from "react";
-import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import { ChevronDown, MessageCircle, Plus, Send } from "lucide-react";
 import { AssistantAnswer } from "./answer";
+import { AssistantDisclaimer } from "./disclaimer";
 import { AssistantRestoration } from "./restoration";
-import { docsAssistantConfig } from "@/lib/docs-assistant-config";
+import {
+  docsAssistantConfig,
+  type DocsAssistantConfig,
+} from "@/lib/docs-assistant-config";
 import { useConversationRecall } from "./use-recall";
 import {
   browserConversationStorage,
@@ -54,18 +50,12 @@ interface Bubble {
   links?: readonly PrefilledLink[];
 }
 
-export function DocsAssistant(): JSX.Element | null {
-  if (!docsAssistantConfig.enabled) return null;
-  return (
-    <Suspense fallback={null}>
-      <Preview gateway={docsAssistantConfig.gateway} />
-    </Suspense>
-  );
-}
-
-function Preview({ gateway }: { gateway: string }): JSX.Element | null {
-  const search = useSearchParams();
-  return search.get("docChat") === "1" ? <Panel gateway={gateway} /> : null;
+export function DocsAssistant({
+  config = docsAssistantConfig,
+}: {
+  readonly config?: DocsAssistantConfig;
+}): JSX.Element | null {
+  return config.enabled ? <Panel gateway={config.gateway} /> : null;
 }
 
 function analyticsAssociation(): BrowserTurn["analytics"] {
@@ -530,9 +520,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
                 <Send className="size-4" aria-hidden="true" />
               </button>
             </div>
-            <p className="px-1 pt-2 text-center text-xs text-fd-muted-foreground">
-              Doc can be mistaken. Check the linked documentation.
-            </p>
+            <AssistantDisclaimer />
             {storageUnavailable && (
               <p
                 role="status"

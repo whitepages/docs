@@ -66,10 +66,12 @@ export async function verifyHistory(
   const recallCount = data.recalls();
   await page.goto(`${data.siteOrigin}/docs/documentation/getting-started`);
   await page.getByTestId("cookie-consent-banner").waitFor();
-  assert.equal(await page.getByTestId("docs-assistant-open").count(), 0);
-  assert.equal(data.recalls(), recallCount);
-  await page.goto(
-    `${data.siteOrigin}/docs/documentation/getting-started?docChat=1`,
+  assert.equal(await page.getByTestId("docs-assistant-open").count(), 1);
+  await until(async () => data.recalls() > recallCount);
+  assert.equal(
+    data.turns.length,
+    2,
+    "Opening an ordinary docs URL recalls without generation",
   );
   await page.getByTestId("docs-assistant-open").click();
   await until(
