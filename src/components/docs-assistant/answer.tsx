@@ -2,6 +2,10 @@ import Markdown from "react-markdown";
 import { ExampleChip } from "./example-chip";
 import { exampleLinksPlugin } from "@/lib/docs-assistant-link-markdown";
 import type { PrefilledLink } from "@/lib/docs-assistant-links";
+import {
+  ChatbotInteraction,
+  trackChatbotLink,
+} from "@/lib/docs-assistant-analytics";
 
 export function AssistantAnswer({
   content,
@@ -41,7 +45,19 @@ export function AssistantAnswer({
           return link ? <ExampleChip link={link} /> : <span>{children}</span>;
         },
         a: ({ children, href }) => (
-          <a href={href} target="_blank" rel="noopener noreferrer">
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => {
+              if (href)
+                trackChatbotLink(ChatbotInteraction.FollowLink, event.button);
+            }}
+            onAuxClick={(event) => {
+              if (href)
+                trackChatbotLink(ChatbotInteraction.FollowLink, event.button);
+            }}
+          >
             {children}
           </a>
         ),
