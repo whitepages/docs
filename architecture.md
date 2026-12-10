@@ -4,6 +4,19 @@ Next.js renders the MDX documentation with Fumadocs. The OpenAPI pages use the
 published API schema, not a hand-maintained parameter catalog. The Doc panel calls
 the chatbot gateway for streamed answers and conversation recall.
 
+## Chat interaction analytics
+
+Doc uses the existing Amplitude client to send `WPDocsChatbotInteraction` with
+one custom property, `EventType`: `open`, `minimize`, `message`,
+`new_conversation`, `retry_recall`, `follow_link` or `follow_prefilled_link`.
+Message events count accepted send attempts, including starter questions, not
+responses or keystrokes. Link events count primary and middle-button activation,
+not hover or focus. Passive rendering and recall do not emit interaction events.
+
+The event adds no message text, conversation IDs, link labels, URLs or prepared
+inputs. Existing SDK identity and redacted page context still apply. Tracking is
+nonblocking; an analytics failure must not prevent chat or link navigation.
+
 ## Prepared examples
 
 The gateway supplies optional typed link metadata alongside assistant text. A
