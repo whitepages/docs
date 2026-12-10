@@ -3,6 +3,10 @@
 import { useId, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Sparkles } from "lucide-react";
+import {
+  ChatbotInteraction,
+  trackChatbotLink,
+} from "@/lib/docs-assistant-analytics";
 import { prefillPreview, type PrefilledLink } from "@/lib/docs-assistant-links";
 
 export function ExampleChip({ link }: { readonly link: PrefilledLink }) {
@@ -19,6 +23,18 @@ export function ExampleChip({ link }: { readonly link: PrefilledLink }) {
           data-testid="docs-assistant-example-chip"
           title={`Prefilled example\n${preview}\nNo query runs automatically.`}
           aria-describedby={open ? id : undefined}
+          onClick={(event) =>
+            trackChatbotLink(
+              ChatbotInteraction.FollowPrefilledLink,
+              event.button,
+            )
+          }
+          onAuxClick={(event) =>
+            trackChatbotLink(
+              ChatbotInteraction.FollowPrefilledLink,
+              event.button,
+            )
+          }
           onMouseEnter={() => setOpen(true)}
           onMouseLeave={() => setOpen(false)}
           onFocus={() => setOpen(true)}

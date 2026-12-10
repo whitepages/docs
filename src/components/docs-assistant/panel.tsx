@@ -22,6 +22,10 @@ import {
   visibleRecallRecords,
 } from "@/lib/docs-assistant-history";
 import amplitude from "@/lib/amplitude";
+import {
+  ChatbotInteraction,
+  trackChatbotInteraction,
+} from "@/lib/docs-assistant-analytics";
 import { DOCS_BASE_PATH } from "@/lib/docs-prefix.mjs";
 import {
   assistantDestination,
@@ -160,8 +164,14 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
     if (element && following.current) element.scrollTop = element.scrollHeight;
   }, [bubbles, activityLabel, failure, opened]);
 
+  function openPanel(): void {
+    setOpened(true);
+    trackChatbotInteraction(ChatbotInteraction.Open);
+  }
+
   function minimize(): void {
     setOpened(false);
+    trackChatbotInteraction(ChatbotInteraction.Minimize);
     launcher.current?.focus();
   }
 
@@ -193,6 +203,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
     setFlow(browserFlow);
     const controller = new AbortController();
     active.current = controller;
+    trackChatbotInteraction(ChatbotInteraction.Message);
     following.current = true;
     setDraftMessage("");
     setFailure(null);
@@ -303,6 +314,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
       return;
     const controller = new AbortController();
     active.current = controller;
+    trackChatbotInteraction(ChatbotInteraction.NewConversation);
     setBusy(true);
     setActivityLabel("Starting a new conversation…");
     restoration.reset();
@@ -344,7 +356,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
         aria-expanded={opened}
         aria-controls={opened ? "docs-assistant-panel" : undefined}
         aria-haspopup="dialog"
-        onClick={() => (opened ? minimize() : setOpened(true))}
+        onClick={opened ? minimize : openPanel}
       >
         {opened ? (
           <ChevronDown className="size-6" aria-hidden="true" />
@@ -428,7 +440,10 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
             <AssistantRestoration
               status={restoration.status}
               empty={bubbles.length === 0}
-              onRetry={restoration.retry}
+              onRetry={() => {
+                trackChatbotInteraction(ChatbotInteraction.RetryRecall);
+                restoration.retry();
+              }}
               onSelect={(question) => void submit(question)}
             />
             {bubbles.map((bubble) => (
