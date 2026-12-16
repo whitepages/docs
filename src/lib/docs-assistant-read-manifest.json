@@ -1,0 +1,922 @@
+{
+  "version": 1,
+  "source": "https://api.whitepages.com/openapi.json",
+  "source_sha256": "19f54362c87dd1d9d8e3e253ff2f38fa84f622f778a8158f68b2344869e38c16",
+  "operations": [
+    {
+      "operation_id": "get_phone_by_number_v2",
+      "path": "/v2/phone/{phone}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "phone",
+          "in": "path",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/PhoneLookupV2ResponseDto"
+      }
+    },
+    {
+      "operation_id": "search_person_by_name_phone_or_address_v2",
+      "path": "/v2/person/",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "phone",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "email",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "first_name",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "middle_name",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "last_name",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "street",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "city",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "state_code",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateCodeEnum"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "name": "zipcode",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "include_historical_locations",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "min_age",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "max_age",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "radius",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "include_fuzzy_matching",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strict_match",
+          "in": "query",
+          "schema": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "include_name_permutations",
+          "in": "query",
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/PersonSearchV2ResponseDto"
+      }
+    }
+  ],
+  "schemas": {
+    "PhoneLookupV2ResponseDto": {
+      "properties": {
+        "phone": {
+          "$ref": "#/components/schemas/PhoneFactsDto"
+        },
+        "people": {
+          "items": {
+            "$ref": "#/components/schemas/PersonSearchResultDto"
+          },
+          "type": "array"
+        },
+        "businesses": {
+          "items": {
+            "$ref": "#/components/schemas/BusinessDto"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "required": ["phone", "people", "businesses"]
+    },
+    "PersonSearchV2ResponseDto": {
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/components/schemas/PersonSearchResultDto"
+          },
+          "type": "array"
+        },
+        "metadata": {
+          "$ref": "#/components/schemas/PaginationMetadataDto"
+        }
+      },
+      "type": "object",
+      "required": ["results", "metadata"]
+    },
+    "StateCodeEnum": {
+      "type": "string",
+      "enum": [
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "AS",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "GU",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "MP",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "PR",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "TT",
+        "UT",
+        "VT",
+        "VA",
+        "VI",
+        "WA",
+        "WV",
+        "WI",
+        "WY"
+      ]
+    },
+    "PhoneFactsDto": {
+      "properties": {
+        "e164": {
+          "type": "string"
+        },
+        "national_format": {
+          "type": "string"
+        },
+        "line_type": {
+          "$ref": "#/components/schemas/PhoneNumberTypeEnum"
+        },
+        "carrier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "primary_owner": {
+          "$ref": "#/components/schemas/PhoneOwnerKindEnum"
+        },
+        "returned_people": {
+          "type": "integer"
+        },
+        "people_limit": {
+          "type": "integer"
+        },
+        "people_truncated": {
+          "type": "boolean"
+        },
+        "returned_businesses": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "e164",
+        "national_format",
+        "line_type",
+        "carrier",
+        "primary_owner",
+        "returned_people",
+        "people_limit",
+        "people_truncated",
+        "returned_businesses"
+      ]
+    },
+    "PersonSearchResultDto": {
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "is_dead": {
+          "type": "boolean"
+        },
+        "owned_properties": {
+          "items": {
+            "$ref": "#/components/schemas/OwnedProperty"
+          },
+          "type": "array"
+        },
+        "phones": {
+          "items": {
+            "$ref": "#/components/schemas/PhoneNumber"
+          },
+          "type": "array"
+        },
+        "date_of_birth": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "linkedin_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "company_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relatives": {
+          "items": {
+            "$ref": "#/components/schemas/Relative"
+          },
+          "type": "array"
+        },
+        "age": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_addresses": {
+          "items": {
+            "$ref": "#/components/schemas/AddressDto"
+          },
+          "type": "array"
+        },
+        "historic_addresses": {
+          "items": {
+            "$ref": "#/components/schemas/AddressDto"
+          },
+          "type": "array"
+        },
+        "match_score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matched_by": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "emails": {
+          "items": {
+            "$ref": "#/components/schemas/EmailDto"
+          },
+          "type": "array"
+        },
+        "result_metadata": {
+          "$ref": "#/components/schemas/ResultMetadataDto"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "aliases",
+        "is_dead",
+        "owned_properties",
+        "phones",
+        "date_of_birth",
+        "linkedin_url",
+        "company_name",
+        "job_title",
+        "relatives",
+        "current_addresses",
+        "historic_addresses",
+        "emails",
+        "result_metadata"
+      ]
+    },
+    "BusinessDto": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "addresses": {
+          "items": {
+            "$ref": "#/components/schemas/BusinessAddressDto"
+          },
+          "type": "array"
+        },
+        "approximate_locations": {
+          "items": {
+            "$ref": "#/components/schemas/ApproximateLocationDto"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "required": ["name", "addresses", "approximate_locations"]
+    },
+    "PaginationMetadataDto": {
+      "properties": {
+        "result_count": {
+          "type": "integer"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": ["result_count", "page", "page_size"]
+    },
+    "PhoneNumberTypeEnum": {
+      "type": "string",
+      "enum": ["mobile", "landline", "voip", "tollfree", "unknown"]
+    },
+    "PhoneOwnerKindEnum": {
+      "type": "string",
+      "enum": ["person", "business", "unknown"]
+    },
+    "OwnedProperty": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": ["id", "address"]
+    },
+    "PhoneNumber": {
+      "properties": {
+        "number": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/components/schemas/PhoneNumberTypeEnum"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "required": ["number", "type", "score"]
+    },
+    "Relative": {
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": ["id", "name"]
+    },
+    "AddressDto": {
+      "properties": {
+        "address_id": {
+          "type": "string"
+        },
+        "full_address": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "line1": {
+          "type": "string"
+        },
+        "zip": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "address_id",
+        "full_address",
+        "city",
+        "state",
+        "line1",
+        "zip"
+      ]
+    },
+    "EmailDto": {
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "score": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": ["email", "score"]
+    },
+    "ResultMetadataDto": {
+      "properties": {
+        "details_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phones": {
+          "$ref": "#/components/schemas/ListCountDto"
+        },
+        "emails": {
+          "$ref": "#/components/schemas/ListCountDto"
+        },
+        "historic_addresses": {
+          "$ref": "#/components/schemas/ListCountDto"
+        },
+        "owned_properties": {
+          "$ref": "#/components/schemas/ListCountDto"
+        }
+      },
+      "type": "object",
+      "required": [
+        "details_url",
+        "phones",
+        "emails",
+        "historic_addresses",
+        "owned_properties"
+      ]
+    },
+    "BusinessAddressDto": {
+      "properties": {
+        "full_address": {
+          "type": "string"
+        },
+        "line1": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "zip": {
+          "type": "string"
+        },
+        "plus4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latlong": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LatLong"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_historical": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "required": [
+        "full_address",
+        "line1",
+        "city",
+        "state",
+        "zip",
+        "plus4",
+        "latlong",
+        "is_historical"
+      ]
+    },
+    "ApproximateLocationDto": {
+      "properties": {
+        "city": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "zip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plus4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latlong": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LatLong"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_historical": {
+          "type": "boolean"
+        },
+        "precision": {
+          "$ref": "#/components/schemas/LocationPrecisionEnum"
+        }
+      },
+      "type": "object",
+      "required": [
+        "city",
+        "state",
+        "zip",
+        "plus4",
+        "country",
+        "latlong",
+        "is_historical",
+        "precision"
+      ]
+    },
+    "ListCountDto": {
+      "properties": {
+        "displayed": {
+          "type": "integer"
+        },
+        "additional": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": ["displayed", "additional"]
+    },
+    "LatLong": {
+      "properties": {
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        }
+      },
+      "type": "object",
+      "required": ["lat", "lng"]
+    },
+    "LocationPrecisionEnum": {
+      "type": "string",
+      "enum": ["zip4", "zip", "city", "state", "country", "unknown"]
+    }
+  }
+}
