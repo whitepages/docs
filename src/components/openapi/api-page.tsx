@@ -4,6 +4,8 @@ import client from "./api-page.client";
 import type { ComponentProps } from "react";
 import { PrefillProvider } from "./prefill";
 import { prefillParameters } from "@/lib/docs-assistant-prefill";
+import { approvedReadOperation } from "@/lib/docs-assistant-read-manifest";
+import { ReadPageProvider } from "./read";
 
 const DefaultAPIPage = createAPIPage(openapi, {
   client,
@@ -32,12 +34,26 @@ export async function APIPage(props: ComponentProps<typeof DefaultAPIPage>) {
       in: parameter.in,
       schema: parameter.schema ?? true,
     }));
+  const page = <DefaultAPIPage {...props} />;
+  const read =
+    process.env.NEXT_PUBLIC_DOCS_ASSISTANT_COMBINED_READ_ENABLED === "true"
+      ? approvedReadOperation(
+          schema.dereferenced.paths?.[operation.path]?.[operation.method],
+          schema.dereferenced.components?.schemas ?? {},
+          operation.path,
+          operation.method,
+        )
+      : null;
   return (
     <PrefillProvider
       key={`${operation.path}:${operation.method}`}
       parameters={prefillParameters(definitions)}
     >
-      <DefaultAPIPage {...props} />
+      {read ? (
+        <ReadPageProvider operation={read}>{page}</ReadPageProvider>
+      ) : (
+        page
+      )}
     </PrefillProvider>
   );
 }
