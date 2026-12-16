@@ -31,7 +31,7 @@ export type BrowserRecall = z.infer<typeof BrowserRecallSchema>;
 
 export function assistantDestination(
   gateway: string,
-  operation: "turns" | "conversations/recall",
+  operation: "turns" | "conversations/recall" | "tool-results" | "recover",
 ): URL {
   const address = new URL(`/api/v1/docs-assistant/${operation}`, gateway);
   if (

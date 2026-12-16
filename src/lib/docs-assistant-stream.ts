@@ -4,19 +4,20 @@ import {
   type AssistantEvent,
 } from "./docs-assistant";
 
-function frameEvent(frame: string): AssistantEvent | null {
+function frameEvent<T>(frame: string, parse: (value: unknown) => T): T | null {
   const lines = frame
     .split("\n")
     .filter((line) => line.startsWith("data:"))
     .map((line) => line.slice(5).replace(/^ /, ""));
   if (!lines.length) return null;
   const value: unknown = JSON.parse(lines.join("\n"));
-  return parseEvent(value);
+  return parse(value);
 }
-
-export async function readEvents(
+export async function readParsedEvents<T>(
   response: Response,
-  receive: (event: AssistantEvent) => void,
+  receive: (event: T) => void,
+  parse: (value: unknown) => T,
+  isTerminal: (event: T) => boolean,
 ): Promise<void> {
   if (!response.body) throw new Error("Assistant response has no stream");
   const reader = response.body.getReader();
@@ -33,14 +34,12 @@ export async function readEvents(
       buffered = buffered.replace(/\r\n/g, "\n");
       let boundary = buffered.indexOf("\n\n");
       while (boundary !== -1) {
-        const event = frameEvent(buffered.slice(0, boundary));
+        const event = frameEvent(buffered.slice(0, boundary), parse);
         buffered = buffered.slice(boundary + 2);
         if (event) {
           if (terminal)
             throw new Error("Assistant sent events after completion");
-          terminal =
-            event.type === AssistantEventType.Completed ||
-            event.type === AssistantEventType.Failed;
+          terminal = isTerminal(event);
           receive(event);
         }
         boundary = buffered.indexOf("\n\n");
@@ -53,4 +52,17 @@ export async function readEvents(
     await reader.cancel();
     reader.releaseLock();
   }
+}
+export function readEvents(
+  response: Response,
+  receive: (event: AssistantEvent) => void,
+): Promise<void> {
+  return readParsedEvents(
+    response,
+    receive,
+    parseEvent,
+    (event) =>
+      event.type === AssistantEventType.Completed ||
+      event.type === AssistantEventType.Failed,
+  );
 }
