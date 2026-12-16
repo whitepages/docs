@@ -22,6 +22,11 @@ test.each([
   [ChatbotInteraction.RetryRecall, "retry_recall"],
   [ChatbotInteraction.FollowLink, "follow_link"],
   [ChatbotInteraction.FollowPrefilledLink, "follow_prefilled_link"],
+  [ChatbotInteraction.RetryRead, "retry_read"],
+  [ChatbotInteraction.DenyRead, "deny_read"],
+  [ChatbotInteraction.AllowReadOnce, "allow_read_once"],
+  [ChatbotInteraction.AllowReadConversation, "allow_read_conversation"],
+  [ChatbotInteraction.RevokeRead, "revoke_read"],
 ] as const)(
   "tracks %s with only the short interaction type",
   (interaction, expected) => {
