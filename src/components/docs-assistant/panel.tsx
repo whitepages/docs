@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import { ChevronDown, MessageCircle, Plus, Send } from "lucide-react";
 import { AssistantAnswer } from "./answer";
+import { CombinedReadRoot } from "./read-root";
 import { AssistantDisclaimer } from "./disclaimer";
 import { AssistantRestoration } from "./restoration";
 import {
@@ -21,10 +22,10 @@ import {
   latestRecordTime,
   visibleRecallRecords,
 } from "@/lib/docs-assistant-history";
-import amplitude from "@/lib/amplitude";
 import {
   ChatbotInteraction,
   trackChatbotInteraction,
+  analyticsAssociation,
 } from "@/lib/docs-assistant-analytics";
 import { DOCS_BASE_PATH } from "@/lib/docs-prefix.mjs";
 import {
@@ -59,22 +60,25 @@ export function DocsAssistant({
 }: {
   readonly config?: DocsAssistantConfig;
 }): JSX.Element | null {
-  return config.enabled ? <Panel gateway={config.gateway} /> : null;
+  if (!config.enabled) return null;
+  return process.env.NEXT_PUBLIC_DOCS_ASSISTANT_COMBINED_READ_ENABLED ===
+    "true" ? (
+    <CombinedReadRoot
+      gateway={config.gateway}
+      legacy={(start) => <Panel gateway={config.gateway} onStartRead={start} />}
+    />
+  ) : (
+    <Panel gateway={config.gateway} />
+  );
 }
 
-function analyticsAssociation(): BrowserTurn["analytics"] {
-  try {
-    const session = amplitude.getSessionId();
-    return {
-      amplitude_user_id: amplitude.getUserId() ?? null,
-      amplitude_session_id: session === undefined ? null : String(session),
-    };
-  } catch {
-    return { amplitude_user_id: null, amplitude_session_id: null };
-  }
-}
-
-function Panel({ gateway }: { gateway: string }): JSX.Element {
+function Panel({
+  gateway,
+  onStartRead,
+}: {
+  gateway: string;
+  onStartRead?: () => void;
+}): JSX.Element {
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
@@ -312,6 +316,10 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
   async function newConversation(): Promise<void> {
     if (active.current || busy || restoration.status === RecallStatus.Loading)
       return;
+    if (onStartRead) {
+      onStartRead();
+      return;
+    }
     const controller = new AbortController();
     active.current = controller;
     trackChatbotInteraction(ChatbotInteraction.NewConversation);
