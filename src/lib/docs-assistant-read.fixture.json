@@ -1,0 +1,69 @@
+{
+  "handoff": {
+    "type": "awaiting_browser",
+    "request_id": "11111111-1111-4111-8111-111111111111",
+    "conversation_id": "22222222-2222-4222-8222-222222222222",
+    "browser_flow_id": "33333333-3333-4333-8333-333333333333",
+    "cursor": "44444444-4444-4444-8444-444444444444",
+    "generation_request_id": "55555555-5555-4555-8555-555555555555",
+    "expires_at": "2027-01-01T00:00:00Z",
+    "calls": [
+      {
+        "call_id": "read-call",
+        "name": "read_current_query_request_and_response",
+        "arguments": {},
+        "expected_page": {
+          "expected_page_url": "https://docs.example.test/docs/references/phone-v2/get_phone_by_number_v2",
+          "path": "/docs/references/phone-v2/get_phone_by_number_v2",
+          "doc_id": "phone-reference"
+        }
+      }
+    ]
+  },
+  "stage": {
+    "phase": "stage",
+    "request_id": "88888888-8888-4888-8888-888888888888",
+    "conversation_id": "22222222-2222-4222-8222-222222222222",
+    "browser_flow_id": "33333333-3333-4333-8333-333333333333",
+    "cursor": "44444444-4444-4444-8444-444444444444",
+    "results": [
+      {
+        "call_id": "read-call",
+        "result": "{\"version\":1,\"outcome\":\"executed\",\"page\":{\"expected_page_url\":\"https://docs.example.test/docs/references/phone-v2/get_phone_by_number_v2\",\"path\":\"/docs/references/phone-v2/get_phone_by_number_v2\",\"doc_id\":\"phone-reference\",\"operation_id\":\"get_phone_by_number_v2\"},\"markdown\":\"Safe projection; the latest displayed result may precede current input edits.\\n\\n## Current request\\nGET /v2/phone/{phone}\\n```json\\n{\\\"path.phone\\\":{\\\"state\\\":\\\"value\\\",\\\"value\\\":\\\"12065550198\\\"}}\\n```\\n\\n## Latest displayed result\\nno_response\",\"omissions\":[]}"
+      }
+    ]
+  },
+  "acknowledgment": {
+    "phase": "staged",
+    "request_id": "88888888-8888-4888-8888-888888888888",
+    "conversation_id": "22222222-2222-4222-8222-222222222222",
+    "browser_flow_id": "33333333-3333-4333-8333-333333333333",
+    "cursor": "44444444-4444-4444-8444-444444444444",
+    "accepted": [
+      {
+        "call_id": "read-call",
+        "result_sha256": "ac0551ce3ff3adc9274cfbbdaa5a44ccab42c0a1d5c0ad808dafcdf8a6a82618"
+      }
+    ]
+  },
+  "continuation": {
+    "phase": "continue",
+    "request_id": "66666666-6666-4666-8666-666666666666",
+    "conversation_id": "22222222-2222-4222-8222-222222222222",
+    "browser_flow_id": "33333333-3333-4333-8333-333333333333",
+    "cursor": "44444444-4444-4444-8444-444444444444",
+    "actual_page": {
+      "expected_page_url": "https://docs.example.test/docs/references/phone-v2/get_phone_by_number_v2",
+      "path": "/docs/references/phone-v2/get_phone_by_number_v2",
+      "doc_id": "phone-reference"
+    }
+  },
+  "settlement": {
+    "phase": "settle_unknown",
+    "request_id": "77777777-7777-4777-8777-777777777777",
+    "conversation_id": "22222222-2222-4222-8222-222222222222",
+    "browser_flow_id": "33333333-3333-4333-8333-333333333333",
+    "cursor": "44444444-4444-4444-8444-444444444444",
+    "call_ids": ["read-call"]
+  }
+}
