@@ -7,6 +7,7 @@ import {
   RecallStatus,
   type BrowserRecall,
 } from "@/lib/docs-assistant";
+import type { ReadRecallOptions } from "@/lib/docs-assistant-read-client";
 import {
   browserConversationStorage,
   readConversation,
@@ -21,11 +22,16 @@ export function useConversationRecall(
     signal: AbortSignal,
   ) => Promise<void>,
   onStorageChange: (unavailable: boolean) => void,
+  browser?: ReadRecallOptions,
 ): { status: RecallStatus; retry: () => void; reset: () => void } {
   const [status, setStatus] = useState<RecallStatus>(RecallStatus.Loading);
   const [attempt, setAttempt] = useState(0);
+  const browserFlow = browser?.flow;
+  const browserTools = browser?.tools;
+  const onBrowserRecall = browser?.recalled;
 
   useEffect(() => {
+    if (browserTools && !browserFlow) return;
     const storage = browserConversationStorage();
     const controller = new AbortController();
     setStatus(RecallStatus.Loading);
@@ -48,7 +54,7 @@ export function useConversationRecall(
         }
         const request: BrowserRecall = {
           conversation_id: conversationId,
-          browser_flow_id: crypto.randomUUID(),
+          browser_flow_id: browserFlow ?? crypto.randomUUID(),
         };
         const response = await fetch(
           assistantDestination(gateway, "conversations/recall"),
@@ -63,7 +69,14 @@ export function useConversationRecall(
               Accept: "application/json",
               baggage: "app_id=public-api-docs,caller=docs-assistant",
             },
-            body: JSON.stringify(request),
+            body: JSON.stringify(
+              browserTools
+                ? {
+                    ...request,
+                    browser_tools: await browserTools(conversationId),
+                  }
+                : request,
+            ),
           },
         );
         if (controller.signal.aborted) return;
@@ -84,6 +97,7 @@ export function useConversationRecall(
           if (recalled.conversation_id !== conversationId)
             throw new Error("Recall identity mismatch");
           await onRecall(recalled, controller.signal);
+          await onBrowserRecall?.(value);
         }
         if (!controller.signal.aborted) setStatus(RecallStatus.Ready);
       } catch {
@@ -97,7 +111,15 @@ export function useConversationRecall(
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [gateway, onRecall, onStorageChange, attempt]);
+  }, [
+    gateway,
+    onRecall,
+    onStorageChange,
+    attempt,
+    browserFlow,
+    browserTools,
+    onBrowserRecall,
+  ]);
 
   return {
     status,

@@ -1,8 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type JSX } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type JSX,
+} from "react";
 import { ChevronDown, MessageCircle, Plus, Send } from "lucide-react";
 import { AssistantAnswer } from "./answer";
+import { ReadToolsProvider, useBrowserRead } from "./read-root";
+import { ReadChatView } from "./read-chat-view";
+import {
+  parseDeliveryAcknowledgment,
+  recoveryRequest,
+} from "@/lib/docs-assistant-read-client";
+import {
+  parseReadEvent,
+  type ReadSubmission,
+} from "@/lib/docs-assistant-read-protocol";
 import { AssistantDisclaimer } from "./disclaimer";
 import { AssistantRestoration } from "./restoration";
 import {
@@ -21,10 +38,10 @@ import {
   latestRecordTime,
   visibleRecallRecords,
 } from "@/lib/docs-assistant-history";
-import amplitude from "@/lib/amplitude";
 import {
   ChatbotInteraction,
   trackChatbotInteraction,
+  analyticsAssociation,
 } from "@/lib/docs-assistant-analytics";
 import { DOCS_BASE_PATH } from "@/lib/docs-prefix.mjs";
 import {
@@ -37,10 +54,11 @@ import {
   pageContext,
   parseCatalog,
   parseRecall,
+  parseEvent,
   type BrowserTurn,
   type DocumentIdentity,
 } from "@/lib/docs-assistant";
-import { readEvents } from "@/lib/docs-assistant-stream";
+import { readParsedEvents } from "@/lib/docs-assistant-stream";
 import {
   knownAssistantLinks,
   mergeLinks,
@@ -59,26 +77,26 @@ export function DocsAssistant({
 }: {
   readonly config?: DocsAssistantConfig;
 }): JSX.Element | null {
-  return config.enabled ? <Panel gateway={config.gateway} /> : null;
-}
-
-function analyticsAssociation(): BrowserTurn["analytics"] {
-  try {
-    const session = amplitude.getSessionId();
-    return {
-      amplitude_user_id: amplitude.getUserId() ?? null,
-      amplitude_session_id: session === undefined ? null : String(session),
-    };
-  } catch {
-    return { amplitude_user_id: null, amplitude_session_id: null };
-  }
+  if (!config.enabled) return null;
+  return (
+    <ReadToolsProvider
+      gateway={config.gateway}
+      enabled={
+        process.env.NEXT_PUBLIC_DOCS_ASSISTANT_COMBINED_READ_ENABLED === "true"
+      }
+    >
+      <Panel gateway={config.gateway} />
+    </ReadToolsProvider>
+  );
 }
 
 function Panel({ gateway }: { gateway: string }): JSX.Element {
+  const read = useBrowserRead();
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
   const [conversation, setConversation] = useState<string | null>(null);
+  const currentConversation = useRef<string | null>(null);
   const [flow, setFlow] = useState<string | null>(null);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [activityLabel, setActivityLabel] = useState("");
@@ -103,6 +121,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
         interaction,
       );
       const visible = conversationVisible(lastInteractionAt, Date.now());
+      currentConversation.current = visible ? id : null;
       setConversation(visible ? id : null);
       const saved = await saveConversation(storage, gateway, id, interaction, {
         signal,
@@ -146,9 +165,43 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
     gateway,
     applyRecall,
     setStorageUnavailable,
+    read?.enabled
+      ? { flow: read.flow, tools: read.tools, recalled: read.recalled }
+      : undefined,
   );
-  const canSend = !busy && restoration.status === RecallStatus.Ready;
+  const canSend =
+    !busy &&
+    restoration.status === RecallStatus.Ready &&
+    (!read?.enabled || !!read.flow);
   const active = useRef<AbortController | null>(null);
+  const idleWaiters = useRef<ReadonlySet<() => void>>(new Set());
+  async function waitIdle(): Promise<void> {
+    while (active.current)
+      await new Promise<void>((resolve) => {
+        idleWaiters.current = new Set([...idleWaiters.current, resolve]);
+      });
+  }
+  function releaseIdle(): void {
+    for (const resolve of idleWaiters.current) resolve();
+    idleWaiters.current = new Set();
+  }
+  const deliverCurrent = useEffectEvent((input: ReadSubmission) =>
+    deliverReadResult(input),
+  );
+  const recoverCurrent = useEffectEvent((target: string) =>
+    submit("", undefined, undefined, undefined, target),
+  );
+  const connectRead = read?.connect;
+  useEffect(
+    () =>
+      connectRead?.({
+        ready: waitIdle,
+        location: () => pageContext(window.location.href, documents),
+        deliver: (input) => deliverCurrent(input),
+        recover: (target) => recoverCurrent(target),
+      }),
+    [connectRead, gateway, documents],
+  );
   const transcript = useRef<HTMLDivElement | null>(null);
   const composer = useRef<HTMLTextAreaElement | null>(null);
   const launcher = useRef<HTMLButtonElement | null>(null);
@@ -195,23 +248,80 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
     };
   }, []);
 
-  async function submit(literalMessage: string): Promise<void> {
-    if (active.current || !canSend || !literalMessage.trim()) return;
+  async function deliverReadResult(input: ReadSubmission): Promise<unknown> {
+    const ack = Promise.withResolvers<unknown>();
+    void submit("", input, ack.resolve, ack.reject);
+    return ack.promise;
+  }
+  async function submit(
+    literalMessage: string,
+    browserResult?: ReadSubmission,
+    onAck?: (value: unknown) => void,
+    onRejected?: (error: Error) => void,
+    recoveryTarget?: string,
+  ): Promise<void> {
+    const background = !!browserResult || !!recoveryTarget;
+    if (recoveryTarget) await waitIdle();
+    if (browserResult) {
+      await waitIdle();
+      if (currentConversation.current !== browserResult.conversation_id) {
+        onRejected?.(new Error("Read result belongs to another conversation"));
+        return;
+      }
+    }
+    if (
+      active.current ||
+      (!background && !canSend) ||
+      (!background && !literalMessage.trim())
+    ) {
+      onRejected?.(new Error("Conversation busy"));
+      return;
+    }
     const submittedAt = Date.now();
-    const request = crypto.randomUUID();
-    const browserFlow = flow ?? crypto.randomUUID();
+    const browserFlow =
+      browserResult?.browser_flow_id ??
+      (read?.enabled ? read.flow : (flow ?? crypto.randomUUID()));
+    if (!browserFlow) {
+      onRejected?.(new Error("Browser flow unavailable"));
+      return;
+    }
+    const recovery =
+      recoveryTarget && currentConversation.current
+        ? recoveryRequest(
+            gateway,
+            currentConversation.current,
+            browserFlow,
+            recoveryTarget,
+            [],
+          )
+        : null;
+    if (recoveryTarget && !recovery) {
+      setFailure("Recovery conversation unavailable");
+      return;
+    }
+    const request =
+      browserResult?.request_id ?? recovery?.request_id ?? crypto.randomUUID();
     setFlow(browserFlow);
+    read?.begin(request);
     const controller = new AbortController();
     active.current = controller;
-    trackChatbotInteraction(ChatbotInteraction.Message);
+    if (!background) trackChatbotInteraction(ChatbotInteraction.Message);
     following.current = true;
-    setDraftMessage("");
+    if (!background) setDraftMessage("");
     setFailure(null);
     setBusy(true);
     setActivityLabel(assistantActivityLabel(AssistantActivity.Thinking));
     setBubbles((current) => [
-      ...current,
-      { id: `${request}-customer`, role: "customer", content: literalMessage },
+      ...current.filter((bubble) => !background || bubble.id !== request),
+      ...(!background
+        ? [
+            {
+              id: `${request}-customer`,
+              role: "customer" as const,
+              content: literalMessage,
+            },
+          ]
+        : []),
       {
         id: request,
         role: "assistant",
@@ -223,7 +333,10 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
       if (conversation)
         await remember(conversation, submittedAt, controller.signal);
       if (controller.signal.aborted) return;
-      const address = assistantDestination(gateway, "turns");
+      const address = assistantDestination(
+        gateway,
+        recovery ? "recover" : browserResult ? "tool-results" : "turns",
+      );
       const turn: BrowserTurn = {
         request_id: request,
         browser_flow_id: browserFlow,
@@ -243,59 +356,94 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
           Accept: "text/event-stream",
           baggage: "app_id=public-api-docs,caller=docs-assistant",
         },
-        body: JSON.stringify(turn),
+        body: JSON.stringify(
+          recovery
+            ? {
+                ...recovery,
+                browser_tools:
+                  (await read?.tools(recovery.conversation_id)) ?? [],
+              }
+            : (browserResult ??
+                (read?.enabled
+                  ? { ...turn, browser_tools: await read.tools(conversation) }
+                  : turn)),
+        ),
       });
       if (!response.ok) throw new Error("Assistant unavailable");
       if (response.headers.get("Content-Type")?.includes("application/json")) {
         const value: unknown = await response.json();
         const recalled = parseRecall(value);
+        if (browserResult) onAck?.(parseDeliveryAcknowledgment(value));
+        read?.recalled(value);
         await applyRecall(recalled, controller.signal, submittedAt);
       } else {
         let completion: Promise<boolean> | null = null;
         try {
-          await readEvents(response, (event) => {
-            if (controller.signal.aborted) return;
-            switch (event.type) {
-              case AssistantEventType.AssistantText:
-                setBubbles((current) =>
-                  current.map((bubble) =>
-                    bubble.id === request
-                      ? {
-                          ...bubble,
-                          content: bubble.content + event.content,
-                          links: mergeLinks(
-                            bubble.links ?? [],
-                            event.links ?? [],
-                          ),
-                        }
-                      : bubble,
-                  ),
-                );
-                return;
-              case AssistantEventType.Activity:
-                setActivityLabel(assistantActivityLabel(event.activity));
-                return;
-              case AssistantEventType.Completed:
-                completion = remember(
-                  event.conversation_id,
-                  submittedAt,
-                  controller.signal,
-                );
-                return;
-              case AssistantEventType.Failed:
-                setFailure(
-                  "The assistant could not complete this response. Your previous messages may be retained; do not treat the partial answer as complete.",
-                );
-                return;
-              default:
-                return unexpectedAssistantState(event);
-            }
-          });
+          await readParsedEvents(
+            response,
+            (event) => {
+              if (controller.signal.aborted) return;
+              switch (event.type) {
+                case AssistantEventType.AssistantText:
+                  setBubbles((current) =>
+                    current.map((bubble) =>
+                      bubble.id === request
+                        ? {
+                            ...bubble,
+                            content: bubble.content + event.content,
+                            links: mergeLinks(
+                              bubble.links ?? [],
+                              event.links ?? [],
+                            ),
+                          }
+                        : bubble,
+                    ),
+                  );
+                  return;
+                case "browser_tool_request":
+                  completion = remember(
+                    event.conversation_id,
+                    submittedAt,
+                    controller.signal,
+                  );
+                  read?.receive(event);
+                  return;
+                case "browser_results_accepted":
+                  onAck?.(event);
+                  return;
+                case AssistantEventType.Activity:
+                  setActivityLabel(assistantActivityLabel(event.activity));
+                  return;
+                case AssistantEventType.Completed:
+                  read?.finished();
+                  completion = remember(
+                    event.conversation_id,
+                    submittedAt,
+                    controller.signal,
+                  );
+                  return;
+                case AssistantEventType.Failed:
+                  setFailure(
+                    "The assistant could not complete this response. Your previous messages may be retained; do not treat the partial answer as complete.",
+                  );
+                  return;
+                default:
+                  return unexpectedAssistantState(event);
+              }
+            },
+            read?.enabled ? parseReadEvent : parseEvent,
+            (event) => event.type === "completed" || event.type === "failed",
+          );
         } finally {
           if (completion) await completion;
         }
       }
     } catch {
+      onRejected?.(
+        new Error(
+          "Browser result delivery is unavailable; retained data is not reread",
+        ),
+      );
       if (!controller.signal.aborted)
         setFailure(
           "The assistant response was interrupted or unavailable. The documentation and manual examples still work.",
@@ -305,7 +453,9 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
         setBusy(false);
         setActivityLabel("");
       }
+      onRejected?.(new Error("No durable result acknowledgment was observed"));
       if (active.current === controller) active.current = null;
+      releaseIdle();
     }
   }
 
@@ -318,6 +468,8 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
     setBusy(true);
     setActivityLabel("Starting a new conversation…");
     restoration.reset();
+    read?.reset();
+    currentConversation.current = null;
     setConversation(null);
     setFlow(crypto.randomUUID());
     setBubbles([]);
@@ -340,6 +492,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
       });
     }
     if (active.current === controller) active.current = null;
+    releaseIdle();
   }
 
   return (
@@ -482,6 +635,7 @@ function Panel({ gateway }: { gateway: string }): JSX.Element {
                 {activityLabel}
               </p>
             )}
+            <ReadChatView conversation={conversation} />
             {failure && (
               <p
                 role="alert"

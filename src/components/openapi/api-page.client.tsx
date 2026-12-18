@@ -1,7 +1,12 @@
 "use client";
 import { defineClientConfig } from "fumadocs-openapi/ui/client";
-import { PrefillPanel } from "./prefill";
+import { ReadPanel, ReadResultDisplay } from "./read";
 
 export default defineClientConfig({
-  playground: { components: { CollapsiblePanel: PrefillPanel } },
+  playground: {
+    components: {
+      CollapsiblePanel: ReadPanel,
+      ResultDisplay: ReadResultDisplay,
+    },
+  },
 });
