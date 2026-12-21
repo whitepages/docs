@@ -131,6 +131,7 @@ All notable changes to this project will be documented in this file.
 - Render inline prepared example chips by @trichardswp in #77
 - Make Doc available by default and clarify its limitations by @trichardswp in #78
 - Track Doc interactions in Amplitude by @trichardswp in #79
+- Add reviewed browser Read snapshots by @trichardswp in #84
 
 ## Miscellaneous
 
@@ -220,6 +221,7 @@ All notable changes to this project will be documented in this file.
 - Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
 - **references:** Regenerate from prod OpenAPI by @lhagenWP in #59
+- Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
 - Update changelog by @github-actions[bot]
