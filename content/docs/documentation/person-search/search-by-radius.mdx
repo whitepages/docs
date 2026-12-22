@@ -171,7 +171,15 @@ The response format is identical to standard person searches, including all addr
       { "id": "R5432109876", "address": "789 Pine St, Seattle, WA 98102" }
     ],
     "emails": [{ "email": "john.smith@example.com", "score": 88 }],
-    "relatives": [{ "id": "P0987654321", "name": "Jane Smith" }],
+    "relatives": [
+      {
+        "id": "P0987654321",
+        "name": "Jane Smith",
+        "age": 46,
+        "city": "Brooklyn",
+        "state": "NY"
+      }
+    ],
     "result_metadata": {
       "details_url": "/v2/person/P1234567890",
       "phones": { "displayed": 1, "additional": 0 },

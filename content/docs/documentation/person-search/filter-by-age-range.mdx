@@ -111,7 +111,15 @@ The response format remains the same as a standard person search. Age filters on
     ],
     "owned_properties": [],
     "emails": [{ "email": "jsmith@example.com", "score": 88 }],
-    "relatives": [{ "id": "P0987654321", "name": "Mary Smith" }],
+    "relatives": [
+      {
+        "id": "P0987654321",
+        "name": "Mary Smith",
+        "age": null,
+        "city": "Seattle",
+        "state": "WA"
+      }
+    ],
     "result_metadata": {
       "details_url": "/v2/person/P1234567890",
       "phones": { "displayed": 1, "additional": 0 },
