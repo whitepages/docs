@@ -80,7 +80,15 @@ A successful request returns matching person records:
       { "id": "R5432109876", "address": "123 Main St, New York, NY 10001" }
     ],
     "emails": [{ "email": "john.smith@example.com", "score": 88 }],
-    "relatives": [{ "id": "P0987654321", "name": "Jane Smith" }],
+    "relatives": [
+      {
+        "id": "P0987654321",
+        "name": "Jane Smith",
+        "age": 46,
+        "city": "Brooklyn",
+        "state": "NY"
+      }
+    ],
     "result_metadata": {
       "details_url": "/v2/person/P1234567890",
       "phones": { "displayed": 1, "additional": 0 },
@@ -93,6 +101,8 @@ A successful request returns matching person records:
 ```
 
 Each record includes identifiers, contact and employment fields, match signals, address and phone lists, and a `result_metadata` block summarizing each list and linking to the full Person Details record.
+
+In both Person Search and [Person Details](/references/person-v2/get_person_by_id_v2), use `age`, `city`, and `state` to distinguish relatives with similar names. Each field can be `null` independently. Age is approximate when only part of the birth date is known. The API does not return a relative’s birth date.
 
 <Callout type="info" title="result_metadata">
   `result_metadata.{list}.displayed` is the count of items in the list on this

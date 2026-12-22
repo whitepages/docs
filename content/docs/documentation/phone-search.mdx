@@ -85,7 +85,15 @@ curl 'https://api.whitepages.com/v2/phone/12065550142' \
         { "email": "john.smith@example.com", "score": 92 },
         { "email": "jsmith@example.net", "score": 68 }
       ],
-      "relatives": [{ "id": "P0987654321", "name": "Jane Smith" }],
+      "relatives": [
+        {
+          "id": "P0987654321",
+          "name": "Jane Smith",
+          "age": 46,
+          "city": "Seattle",
+          "state": "WA"
+        }
+      ],
       "result_metadata": {
         "details_url": "/v2/person/P1234567890",
         "phones": { "displayed": 2, "additional": 1 },
